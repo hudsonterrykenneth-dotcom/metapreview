@@ -52,7 +52,7 @@ footer{color:var(--mut);font-size:13px;margin-top:24px}
 <div><label>Site name</label><input id="site" value="Example"></div>
 </div>
 <div class="row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
-<button class="p" id="check">Check live page</button><span id="cs" class="sub" style="margin:0"></span></div>
+<button class="p" id="check">Check live page</button><div id="cs" style="width:100%;padding:8px 10px;border:1px dashed var(--bd);border-radius:8px;font-size:14px">Ready</div></div>
 <label>Share image URL (used in the tags)</label>
 <input id="img" value="https://example.com/og-image.png">
 <label>Preview image (optional, only for the preview here)</label>
@@ -112,24 +112,27 @@ $("copy").onclick=function(){
   var b=$("copy");
   try{navigator.clipboard.writeText($("out").textContent).then(function(){b.textContent="Copied ✓";setTimeout(function(){b.textContent="Copy tags"},1500)})}catch(e){b.textContent="Select & copy manually"}
 };
-var API="https://YOUR-WORKER.workers.dev"; // set to your deployed Worker URL
+var API="https://metapreview-api.hudsonterrykenneth.workers.dev"; // set to your deployed Worker URL
 $("check").onclick=async function(){
-  var st=$("cs");
-  if(API.indexOf("YOUR-WORKER")>-1){st.textContent="Set API to your Worker URL first.";return}
-  st.textContent="Checking…";
+  var st=$("cs"),u=$("url").value.trim();
+  if(!u){st.textContent="Enter a Page URL first.";return}
+  if(API.indexOf("YOUR-WORKER")>-1){st.textContent="Worker address not set in this build.";return}
+  st.textContent="Contacting the checker…";
   try{
-    var r=await fetch(API+"/?url="+encodeURIComponent($("url").value.trim()));
+    var r=await fetch(API+"/?url="+encodeURIComponent(u));
+    st.textContent="Got reply (HTTP "+r.status+"), reading…";
     var d=await r.json();
     if(d.error){st.textContent="⚠️ "+d.error;return}
-    var m=d.meta,need=["og:title","og:description","og:image","twitter:card"];
+    var m=d.meta||{},need=["og:title","og:description","og:image","twitter:card"];
     var miss=need.filter(function(k){return !m[k]});
     $("title").value=m["og:title"]||d.title||"";
     $("desc").value=m["og:description"]||m["description"]||"";
     $("img").value=m["og:image"]||"";
     upd();
     st.textContent=miss.length?"⚠️ Missing: "+miss.join(", "):"✅ All key tags found";
-  }catch(e){st.textContent="⚠️ Couldn’t reach the checker."}
+  }catch(e){st.textContent="⚠️ Failed: "+e.message}
 };
+$("cs").textContent="Ready · build 3";
 upd();
 </script>
 </body>
